@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Kolam Lele</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9F0EE; --paper:#F7FAF9; --ink:#12272B; --muted:#58706F; --line:#C5D3D0;
+  --water:#0E5A6B; --ok:#2F7D5B; --warn:#B97A0B; --bad:#B03A2E;
+  --ok-bg:rgba(47,125,91,.22); --warn-bg:rgba(185,122,11,.24); --bad-bg:rgba(176,58,46,.22);
+  --serif:'Newsreader',Georgia,'Times New Roman',serif;
+  --sans:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0E1A1D; --paper:#14262A; --ink:#E2EDEB; --muted:#92AAA8; --line:#2A4247;
+    --water:#6CC0D3; --ok:#5CC596; --warn:#E3A93B; --bad:#EE7A6B;
+    --ok-bg:rgba(92,197,150,.25); --warn-bg:rgba(227,169,59,.25); --bad-bg:rgba(238,122,107,.25);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--sans)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 18px 56px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{margin:0;font:600 26px/1.15 var(--serif);letter-spacing:-.01em}
+h1 small{display:block;font:400 13px var(--sans);color:var(--muted);margin-top:4px;letter-spacing:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:13px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.badge[data-s=ok] i{background:var(--ok)} .badge[data-s=warn] i{background:var(--warn)} .badge[data-s=bad] i{background:var(--bad)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 12px}
+button:hover{border-color:var(--water)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+button.primary{background:var(--water);border-color:var(--water);color:var(--paper)}
+@media (prefers-color-scheme:dark){button.primary{color:#0E1A1D}}
+
+#err{display:none;margin:14px 0 0;padding:10px 14px;border-left:4px solid var(--bad);background:var(--bad-bg)}
+
+.summary{margin:26px 0 8px;padding:2px 0 2px 18px;border-left:5px solid var(--muted)}
+.summary[data-s=ok]{border-color:var(--ok)} .summary[data-s=warn]{border-color:var(--warn)} .summary[data-s=bad]{border-color:var(--bad)}
+.summary p{margin:0;font:400 clamp(22px,3.6vw,32px)/1.25 var(--serif);max-width:30ch}
+.summary span{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+
+.ledger{margin:18px 0 0;border-top:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.1fr) minmax(220px,2fr);gap:8px 22px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.row h2{margin:0;font:600 15px var(--sans)}
+.row h2 small{display:block;margin-top:2px;font-weight:400;color:var(--muted);font-size:12.5px}
+.val{font:600 42px/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+.val em{font:400 15px var(--sans);color:var(--muted);font-style:normal;margin-left:5px;letter-spacing:0}
+.chip{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:6px;font-size:12.5px;font-weight:600;background:var(--line);color:var(--ink)}
+.chip[data-s=ok]{background:var(--ok-bg);color:var(--ok)} .chip[data-s=warn]{background:var(--warn-bg);color:var(--warn)} .chip[data-s=bad]{background:var(--bad-bg);color:var(--bad)}
+.gauge{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.gauge b{display:block;height:100%}
+.gauge b.ok{background:var(--ok-bg)} .gauge b.warn{background:var(--warn-bg)} .gauge b.bad{background:var(--bad-bg)}
+.mark{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--paper);transition:left .4s}
+.scale{display:flex;justify-content:space-between;margin-top:7px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.gwrap{padding-top:4px}
+.note{color:var(--muted);font-size:13px}
+
+h3{margin:34px 0 12px;font:600 20px var(--serif)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.chart{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px 8px}
+.chart h4{margin:0 0 6px;font:600 13.5px var(--sans)}
+.chart div{position:relative;height:150px}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:34px 0 12px}
+.tools h3{margin:0}
+.tablewrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.empty{text-align:left;color:var(--muted)}
+
+dialog{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--paper);color:var(--ink);max-width:460px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 14px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:13.5px}
+input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.hint{color:var(--muted);font-size:12.5px;margin:4px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+footer{margin-top:30px;color:var(--muted);font-size:12.5px}
+
+@media (max-width:760px){
+  .row{grid-template-columns:1fr 1fr}
+  .row .gwrap{grid-column:1 / -1}
+  .charts{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.mark{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kolam Lele 1<small>Pemantauan kualitas air, data langsung dari ESP32 lewat MQTT</small></h1>
+    <div class="badges">
+      <span class="badge" id="bBroker" data-s="warn"><i></i><span>Broker: menyambung…</span></span>
+      <span class="badge" id="bDevice" data-s=""><i></i><span>Perangkat: menunggu</span></span>
+      <button id="btnSet" type="button">Pengaturan</button>
+    </div>
+  </header>
+
+  <div id="err" role="alert"></div>
+
+  <section class="summary" id="summary" data-s="">
+    <p id="sumText">Menyambung ke broker…</p>
+    <span id="sumSub"></span>
+  </section>
+
+  <section class="ledger" aria-label="Pembacaan sensor terbaru">
+    <div class="row" id="row-suhu">
+      <h2>Suhu air<small>DS18B20</small></h2>
+      <div><div class="val"><span class="v">–</span><em>°C</em></div><span class="chip" data-s="">–</span></div>
+      <div class="gwrap"><div class="gauge"></div><div class="scale"></div></div>
+    </div>
+    <div class="row" id="row-ph">
+      <h2>pH air<small>PH-4502C</small></h2>
+      <div><div class="val"><span class="v">–</span><em></em></div><span class="chip" data-s="">–</span></div>
+      <div class="gwrap"><div class="gauge"></div><div class="scale"></div></div>
+    </div>
+    <div class="row" id="row-jernih">
+      <h2>Kejernihan<small>Sensor turbidity</small></h2>
+      <div><div class="val"><span class="v">–</span><em>%</em></div><span class="chip" data-s="">–</span></div>
+      <div class="gwrap"><div class="gauge"></div><div class="scale"></div></div>
+    </div>
+    <div class="row" id="row-level">
+      <h2>Level air<small>AJ-SR04M</small></h2>
+      <div><div class="val"><span class="v">–</span><em>cm</em></div><span class="chip" data-s="">–</span></div>
+      <div class="gwrap"><div class="gauge"></div><div class="scale"></div><div class="note" id="lvNote"></div></div>
+    </div>
+  </section>
+
+  <h3>Grafik 60 pembacaan terakhir</h3>
+  <section class="charts">
+    <div class="chart"><h4>Suhu (°C)</h4><div><canvas id="c-suhu"></canvas></div></div>
+    <div class="chart"><h4>pH</h4><div><canvas id="c-ph"></canvas></div></div>
+    <div class="chart"><h4>Kejernihan (%)</h4><div><canvas id="c-jernih"></canvas></div></div>
+    <div class="chart"><h4>Jarak sensor ke air (cm)</h4><div><canvas id="c-jarak"></canvas></div></div>
+  </section>
+
+  <div class="tools">
+    <h3>Riwayat data</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btnCsv" type="button" class="primary">Unduh CSV</button>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Waktu</th><th>Suhu (°C)</th><th>pH</th><th>Kejernihan (%)</th><th>Jarak (cm)</th><th>Level (cm)</th><th>Sinyal (dBm)</th><th>Galat sensor</th></tr></thead>
+      <tbody id="hist"><tr><td class="empty" colspan="8">Belum ada data. Riwayat tersimpan di browser ini dan tetap ada setelah halaman dimuat ulang.</td></tr></tbody>
+    </table>
+  </div>
+  <footer id="foot"></footer>
+</div>
+
+<dialog id="dlg">
+  <h3>Pengaturan</h3>
+  <label for="inUrl">Alamat broker (WebSocket)</label>
+  <input type="text" id="inUrl" autocomplete="off" spellcheck="false">
+  <p class="hint">Broker HiveMQ publik: ws://broker.hivemq.com:8000/mqtt (atau wss://broker.hivemq.com:8884/mqtt jika halaman dibuka lewat https).</p>
+  <label for="inTopic">Topik dasar</label>
+  <input type="text" id="inTopic" autocomplete="off" spellcheck="false">
+  <p class="hint">Harus sama dengan TOPIK_DASAR di kode ESP32.</p>
+  <div class="actions">
+    <button id="btnSave" type="button" class="primary">Simpan dan sambung ulang</button>
+    <button id="btnLevel" type="button">Jadikan level sekarang sebagai level normal</button>
+    <button id="btnClear" type="button">Hapus riwayat</button>
+    <button id="btnClose" type="button">Tutup</button>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Konfigurasi & ambang batas (laporan penentuan threshold) ---------- */
+var DEFAULTS = {
+  url: location.protocol === 'https:' ? 'wss://broker.hivemq.com:8884/mqtt' : 'ws://broker.hivemq.com:8000/mqtt',
+  topic: 'unsika/lele/kolam1',   // GANTI di sini bila TOPIK_DASAR di ESP32 diganti (mis. 'unsika/lele/kolam1-dede-7f3a')
+  levelNormal: null
+};
+var MAX_HIST = 500, MAX_CHART = 60;
+var ZONES = {
+  suhu:   {min:20, max:36,  z:[[20,23,'bad'],[23,25,'warn'],[25,30,'ok'],[30,33,'warn'],[33,36,'bad']]},
+  ph:     {min:5,  max:10,  z:[[5,6,'bad'],[6,6.5,'warn'],[6.5,8.5,'ok'],[8.5,9,'warn'],[9,10,'bad']]},
+  jernih: {min:0,  max:100, z:[[0,20,'bad'],[20,50,'warn'],[50,100,'ok']]},
+  level:  {min:0,  max:40,  z:[[0,10,'ok'],[10,25,'warn'],[25,40,'bad']]}
+};
+var LABEL = {ok:'Normal', warn:'Waspada', bad:'Bahaya'};
+var NAMA = {suhu:'suhu air', ph:'pH', jernih:'kejernihan', level:'level air'};
+
+/* ---------- Penyimpanan lokal (aman bila diblokir) ---------- */
+function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+// Hanya url dan topik yang disimpan dari Pengaturan; level normal disimpan terpisah
+var cfg = Object.assign({}, DEFAULTS, load('lele_cfg', {}), {levelNormal: load('lele_lv', null)});
+// Halaman https (GitHub Pages) hanya boleh memakai wss://, jadi ws:// otomatis diganti
+if (location.protocol === 'https:' && /^ws:\/\//.test(cfg.url)) cfg.url = DEFAULTS.url;
+var hist = load('lele_hist', []);
+if (!Array.isArray(hist)) hist = [];
+
+/* ---------- Util ---------- */
+function $(id){ return document.getElementById(id); }
+function num(x){ return (typeof x === 'number' && isFinite(x)) ? x : null; }
+function fmt(n, d){ return n === null ? '–' : n.toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function jam(t){ var d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); }
+function tgl(t){ var d = new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+jam(t); }
+function lalu(ms){ var s = Math.round(ms/1000); if (s < 60) return s+' detik lalu'; var m = Math.round(s/60); return m < 60 ? m+' menit lalu' : Math.round(m/60)+' jam lalu'; }
+
+/* ---------- Penilaian status ---------- */
+function stSuhu(v){ if (v===null) return null; if (v>=25&&v<=30) return 'ok'; if ((v>=23&&v<25)||(v>30&&v<=33)) return 'warn'; return 'bad'; }
+function stPh(v){ if (v===null) return null; if (v>=6.5&&v<=8.5) return 'ok'; if ((v>=6&&v<6.5)||(v>8.5&&v<=9)) return 'warn'; return 'bad'; }
+function stJernih(v){ if (v===null) return null; if (v>=50) return 'ok'; if (v>=20) return 'warn'; return 'bad'; }
+function baseLevel(d){ return (d && d.levelNormal !== null && d.levelNormal !== undefined) ? d.levelNormal : cfg.levelNormal; }
+function turunPct(d){ var b = baseLevel(d); if (!d || d.level===null || b===null || b<=0) return null; return Math.max(0, (b - d.level) / b * 100); }
+function naikCm(d){ var b = baseLevel(d); if (!d || d.level===null || b===null) return null; return Math.max(0, d.level - b); }
+function stLevel(d){ var t = turunPct(d); if (t===null) return null; var n = naikCm(d); if (t>=25) return 'bad'; if (t>=10 || n>=5) return 'warn'; return 'ok'; }
+
+/* ---------- Gauge ---------- */
+function buildGauge(key){
+  var row = $('row-'+key), g = row.querySelector('.gauge'), sc = row.querySelector('.scale'), c = ZONES[key];
+  g.innerHTML = '';
+  c.z.forEach(function(z){
+    var b = document.createElement('b'); b.className = z[2];
+    b.style.width = ((z[1]-z[0])/(c.max-c.min)*100)+'%'; g.appendChild(b);
+  });
+  var m = document.createElement('div'); m.className = 'mark'; m.style.display = 'none'; g.appendChild(m);
+  var a = document.createElement('span'), b2 = document.createElement('span');
+  a.textContent = key==='level' ? '0 (level normal)' : c.min; b2.textContent = key==='level' ? 'turun 40 %' : c.max;
+  sc.innerHTML = ''; sc.appendChild(a); sc.appendChild(b2);
+}
+function setRow(key, valueText, status, pos){
+  var row = $('row-'+key);
+  row.querySelector('.v').textContent = valueText;
+  var chip = row.querySelector('.chip'); chip.dataset.s = status || ''; chip.textContent = status ? LABEL[status] : '–';
+  var m = row.querySelector('.mark');
+  if (pos === null) { m.style.display = 'none'; }
+  else { var c = ZONES[key]; var p = Math.min(1, Math.max(0, (pos-c.min)/(c.max-c.min))); m.style.display = 'block'; m.style.left = (p*100)+'%'; }
+}
+
+/* ---------- Grafik ---------- */
+var charts = {}, haveChart = (typeof Chart !== 'undefined');
+function initCharts(){
+  if (!haveChart) return;
+  var css = getComputedStyle(document.documentElement);
+  var line = css.getPropertyValue('--water').trim(), grid = css.getPropertyValue('--line').trim(), tick = css.getPropertyValue('--muted').trim();
+  ['suhu','ph','jernih','jarak'].forEach(function(k){
+    charts[k] = new Chart($('c-'+k), {
+      type:'line',
+      data:{labels:[], datasets:[{data:[], borderColor:line, backgroundColor:line, borderWidth:2, pointRadius:2, tension:.25, spanGaps:false}]},
+      options:{animation:false, responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{x:{ticks:{color:tick, maxTicksLimit:5, font:{size:11}}, grid:{display:false}},
+                y:{ticks:{color:tick, font:{size:11}}, grid:{color:grid}}}}
+    });
+  });
+}
+function drawCharts(){
+  if (!haveChart) return;
+  var s = hist.slice(-MAX_CHART), labels = s.map(function(r){ return jam(r.t); });
+  var map = {suhu:'suhu', ph:'ph', jernih:'jernih', jarak:'jarak'};
+  Object.keys(map).forEach(function(k){
+    charts[k].data.labels = labels;
+    charts[k].data.datasets[0].data = s.map(function(r){ return r[map[k]]; });
+    charts[k].update('none');
+  });
+}
+
+/* ---------- Tabel riwayat ---------- */
+function drawTable(){
+  var tb = $('hist'); tb.innerHTML = '';
+  if (!hist.length){
+    var tr = document.createElement('tr'), td = document.createElement('td');
+    td.className = 'empty'; td.colSpan = 8; td.textContent = 'Belum ada data. Riwayat tersimpan di browser ini dan tetap ada setelah halaman dimuat ulang.';
+    tr.appendChild(td); tb.appendChild(tr); return;
+  }
+  hist.slice(-10).reverse().forEach(function(r){
+    var cells = [tgl(r.t), fmt(r.suhu,2), fmt(r.ph,2), fmt(r.jernih,0), fmt(r.jarak,1), fmt(r.level,1), r.rssi ? String(r.rssi) : '–', r.err || '–'];
+    var tr = document.createElement('tr');
+    cells.forEach(function(c){ var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+/* ---------- Tampilan utama ---------- */
+var last = null, lastRx = 0, devState = 'unknown', brokerOk = false, staleMs = 15000;
+
+function render(){
+  var d = last;
+  var suhu = d ? d.suhu : null, ph = d ? d.ph : null, jn = d ? d.jernih : null, lv = d ? d.level : null;
+  var s = {suhu:stSuhu(suhu), ph:stPh(ph), jernih:stJernih(jn), level:stLevel(d)};
+  setRow('suhu', fmt(suhu,2), s.suhu, suhu);
+  setRow('ph', fmt(ph,2), s.ph, ph);
+  setRow('jernih', fmt(jn,0), s.jernih, jn);
+  var t = turunPct(d);
+  setRow('level', fmt(lv,1), s.level, t);
+  $('lvNote').textContent = lv === null ? '' :
+    (baseLevel(d) === null ? 'Level normal belum diatur (Pengaturan → Jadikan level sekarang sebagai level normal).'
+                           : 'Level normal ' + fmt(baseLevel(d),1) + ' cm, turun ' + fmt(t,1) + ' %, naik ' + fmt(naikCm(d),1) + ' cm. Jarak sensor ke air ' + fmt(d.jarak,1) + ' cm.');
+
+  var age = d ? Date.now() - lastRx : 0;
+  var stale = d && age > staleMs;
+  var bd = $('bDevice');
+  if (devState === 'offline' || stale){ bd.dataset.s = 'bad'; bd.lastChild.textContent = 'Perangkat: offline'; }
+  else if (devState === 'online' || (d && !stale)){ bd.dataset.s = 'ok'; bd.lastChild.textContent = 'Perangkat: online'; }
+  else { bd.dataset.s = ''; bd.lastChild.textContent = 'Perangkat: menunggu'; }
+
+  var sum = $('summary'), st = '', text = '', sub = '';
+  if (!brokerOk){ text = 'Dashboard belum tersambung ke broker.'; sub = 'Periksa internet dan alamat broker di Pengaturan.'; }
+  else if (!d){ text = 'Menunggu data pertama dari ESP32.'; sub = 'Nyalakan perangkat dan pastikan topik dasarnya sama dengan di Pengaturan.'; }
+  else {
+    var bad = [], warn = [];
+    Object.keys(s).forEach(function(k){ if (s[k]==='bad') bad.push(NAMA[k]); else if (s[k]==='warn') warn.push(NAMA[k]); });
+    if (devState === 'offline' || stale){ st = 'bad'; text = 'Perangkat offline. Data di bawah adalah pembacaan terakhir.'; }
+    else if (bad.length){ st = 'bad'; text = 'Bahaya: ' + bad.join(', ') + ' di luar batas aman.'; }
+    else if (d.err){ st = 'warn'; text = 'Ada sensor bermasalah: ' + d.err + '. Periksa kabel dan sambungan.'; }
+    else if (warn.length){ st = 'warn'; text = 'Perlu perhatian: ' + warn.join(', ') + ' berada di rentang waspada.'; }
+    else { st = 'ok'; text = 'Semua parameter yang terbaca dalam batas normal.'; }
+    sub = 'Pembacaan terakhir ' + lalu(age) + (d.err ? '. Sensor bermasalah: ' + d.err : '') + '.';
+  }
+  sum.dataset.s = st; $('sumText').textContent = text; $('sumSub').textContent = sub;
+}
+
+/* ---------- MQTT ---------- */
+var client = null;
+function setBroker(state, text){ var b = $('bBroker'); b.dataset.s = state; b.lastChild.textContent = 'Broker: ' + text; brokerOk = (state === 'ok'); }
+
+function onData(raw){
+  var j; try{ j = JSON.parse(raw); }catch(e){ return; }
+  if (!j || typeof j !== 'object') return;
+  var rec = {t:Date.now(), suhu:num(j.suhu), ph:num(j.ph), jernih:num(j.jernih), jarak:num(j.jarak_cm), level:num(j.level_cm), levelNormal:num(j.level_normal_cm),
+             rssi:num(j.rssi), err: typeof j.err === 'string' ? j.err.replace(/,$/,'').slice(0,60) : ''};
+  var iv = num(j.int_s); staleMs = Math.max(15000, (iv || 5) * 3000);
+  last = rec; lastRx = rec.t; if (devState !== 'offline') devState = 'online'; else devState = 'online';
+  hist.push(rec); if (hist.length > MAX_HIST) hist = hist.slice(-MAX_HIST); save('lele_hist', hist);
+  if (cfg.levelNormal === null && rec.level !== null){ cfg.levelNormal = rec.level; save('lele_lv', cfg.levelNormal); }
+  drawCharts(); drawTable(); render();
+}
+
+function connect(){
+  if (typeof mqtt === 'undefined'){ var e = $('err'); e.style.display = 'block'; e.textContent = 'Pustaka MQTT gagal dimuat. Pastikan perangkat terhubung ke internet lalu muat ulang halaman.'; setBroker('bad','pustaka gagal'); return; }
+  if (client){ try{ client.end(true); }catch(e){} }
+  setBroker('warn', 'menyambung…'); render();
+  client = mqtt.connect(cfg.url, {clientId:'dash-' + Math.random().toString(16).slice(2,10), clean:true, reconnectPeriod:3000, connectTimeout:8000, keepalive:30});
+  var tData = cfg.topic + '/data', tStat = cfg.topic + '/status';
+  client.on('connect', function(){ setBroker('ok','tersambung'); client.subscribe([tData, tStat], {qos:1}); render(); });
+  client.on('reconnect', function(){ setBroker('warn','menyambung ulang…'); render(); });
+  client.on('close', function(){ setBroker('bad','terputus'); render(); });
+  client.on('error', function(){ setBroker('bad','galat koneksi'); render(); });
+  client.on('message', function(topic, payload){
+    var msg = payload.toString();
+    if (topic === tStat){ devState = (msg === 'online') ? 'online' : (msg === 'offline' ? 'offline' : devState); render(); }
+    else if (topic === tData){ onData(msg); }
+  });
+  $('foot').textContent = 'Broker ' + cfg.url + ' · topik ' + tData + ' dan ' + tStat + '. Broker publik terbuka untuk umum, jadi gunakan topik dasar yang unik.';
+}
+
+/* ---------- Tombol ---------- */
+var dlg = $('dlg');
+$('btnSet').addEventListener('click', function(){ $('inUrl').value = cfg.url; $('inTopic').value = cfg.topic; dlg.showModal(); });
+$('btnClose').addEventListener('click', function(){ dlg.close(); });
+$('btnSave').addEventListener('click', function(){
+  var u = $('inUrl').value.trim(), t = $('inTopic').value.trim().replace(/\/+$/,'');
+  if (!/^wss?:\/\//.test(u) || !t){ alert('Isi alamat broker (ws:// atau wss://) dan topik dasar.'); return; }
+  cfg.url = u; cfg.topic = t; save('lele_cfg', {url:u, topic:t}); last = null; devState = 'unknown'; dlg.close(); connect();
+});
+$('btnLevel').addEventListener('click', function(){
+  if (!last || last.level === null){ alert('Belum ada pembacaan level air yang valid.'); return; }
+  cfg.levelNormal = last.level; save('lele_lv', cfg.levelNormal); render();
+});
+$('btnClear').addEventListener('click', function(){
+  if (!confirm('Hapus seluruh riwayat data di browser ini?')) return;
+  hist = []; save('lele_hist', hist); drawCharts(); drawTable();
+});
+$('btnCsv').addEventListener('click', function(){
+  if (!hist.length){ alert('Belum ada data untuk diunduh.'); return; }
+  var rows = ['waktu,suhu_c,ph,kejernihan_persen,jarak_cm,level_cm,rssi_dbm,galat_sensor'];
+  hist.forEach(function(r){ rows.push([tgl(r.t), r.suhu, r.ph, r.jernih, r.jarak, r.level, r.rssi, '"'+(r.err||'')+'"'].map(function(x){ return x === null ? '' : x; }).join(',')); });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], {type:'text/csv'}));
+  a.download = 'riwayat_kolam_lele.csv'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+/* ---------- Mulai ---------- */
+['suhu','ph','jernih','level'].forEach(buildGauge);
+initCharts(); drawCharts(); drawTable();
+if (hist.length){ var h = hist[hist.length-1]; last = h; lastRx = h.t; }
+connect(); render();
+setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>

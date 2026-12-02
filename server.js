@@ -42,6 +42,62 @@ client.on('error', (err) => {
   console.error('[MQTT] Error:', err.message);
 });
 
+// Konfigurasi WhatsApp Gateway (opsional, aktif jika WA_API_TOKEN & WA_TARGET diisi)
+const WA_API_URL = process.env.WA_API_URL || 'https://api.fonnte.com/send';
+const WA_API_TOKEN = process.env.WA_API_TOKEN || '';
+const WA_TARGET = process.env.WA_TARGET || '';
+const WA_COOLDOWN_MS = Number(process.env.WA_COOLDOWN_MINUTES || 15) * 60 * 1000;
+const lastWaSent = new Map();
+
+function buildRecommendations(d) {
+  const recs = [];
+  if (typeof d.jernih === 'number' && d.jernih < 50) {
+    recs.push(`Kejernihan rendah (${d.jernih}%): disarankan ganti air 20-30% & kurangi pakan sementara.`);
+  }
+  if (typeof d.ph === 'number' && (d.ph < 6.5 || d.ph > 8.5)) {
+    recs.push(`pH tidak normal (${d.ph}): cek kualitas air & lakukan pergantian air bertahap.`);
+  }
+  if (typeof d.suhu === 'number' && (d.suhu < 25 || d.suhu > 30)) {
+    recs.push(`Suhu di luar rentang ideal (${d.suhu}°C): periksa aerasi/peneduh kolam.`);
+  }
+  return recs;
+}
+
+async function maybeSendWhatsApp(d) {
+  if (!WA_API_TOKEN || !WA_TARGET) return;
+  const recs = buildRecommendations(d);
+  if (!recs.length) return;
+
+  const kolam = d.id || 'kolam1';
+  const now = Date.now();
+  if (now - (lastWaSent.get(kolam) || 0) < WA_COOLDOWN_MS) return;
+
+  const message =
+    `*[SobatLele - Peringatan ${kolam}]*\n` +
+    `Status: ${d.status || 'WASPADA/BAHAYA'}\n` +
+    `Suhu: ${d.suhu ?? '-'}°C | pH: ${d.ph ?? '-'} | Jernih: ${d.jernih ?? '-'}%\n\n` +
+    `Rekomendasi:\n- ${recs.join('\n- ')}`;
+
+  try {
+    const res = await fetch(WA_API_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: WA_API_TOKEN,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ target: WA_TARGET, message }),
+    });
+    if (res.ok) {
+      lastWaSent.set(kolam, now);
+      console.log(`[WA] Notifikasi terkirim untuk ${kolam}`);
+    } else {
+      console.error(`[WA] Gagal kirim (${res.status})`);
+    }
+  } catch (err) {
+    console.error('[WA] Error:', err.message);
+  }
+}
+
 client.on('message', async (_topic, buf) => {
   try {
     const d = JSON.parse(buf.toString());
@@ -59,6 +115,7 @@ client.on('message', async (_topic, buf) => {
         d.rssi ?? null,
       ]
     );
+    await maybeSendWhatsApp(d);
   } catch (err) {
     console.error('[MQTT->DB] Gagal simpan:', err.message);
   }

@@ -137,6 +137,10 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
     </div>
   </section>
 
+  <div id="rekomendasi" class="summary" style="margin-top:12px;display:none">
+    <div><strong id="rekTitle">Rekomendasi</strong><div class="sub" id="rekList"></div></div>
+  </div>
+
   <h3>Grafik 60 pembacaan terakhir</h3>
   <section class="charts">
     <div class="chart"><h4>Suhu (°C)</h4><div><canvas id="c-suhu"></canvas></div></div>
@@ -330,6 +334,21 @@ function render(){
     sub = 'Pembacaan terakhir ' + lalu(age) + (d.err ? '. Sensor bermasalah: ' + d.err : '') + '.';
   }
   sum.dataset.s = st; $('sumText').textContent = text; $('sumSub').textContent = sub;
+
+  var rekBox = $('rekomendasi'), recs = [];
+  if (d) {
+    if (s.jernih === 'bad' || s.jernih === 'warn') recs.push('Kejernihan air menurun (' + fmt(jn,0) + '%): disarankan ganti air 20–30% dan kurangi pakan sementara.');
+    if (s.ph === 'bad' || s.ph === 'warn') recs.push('pH tidak normal (' + fmt(ph,2) + '): cek kualitas air dan lakukan pergantian air bertahap.');
+    if (s.suhu === 'bad' || s.suhu === 'warn') recs.push('Suhu di luar rentang ideal (' + fmt(suhu,1) + ' °C): periksa aerasi atau peneduh kolam.');
+  }
+  if (recs.length) {
+    rekBox.style.display = '';
+    rekBox.dataset.s = (s.jernih === 'bad' || s.ph === 'bad' || s.suhu === 'bad') ? 'bad' : 'warn';
+    $('rekTitle').textContent = 'Rekomendasi Tindakan';
+    $('rekList').textContent = recs.join(' • ');
+  } else {
+    rekBox.style.display = 'none';
+  }
 }
 
 /* ---------- MQTT ---------- */

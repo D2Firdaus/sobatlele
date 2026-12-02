@@ -80,13 +80,13 @@ async function maybeSendWhatsApp(d) {
     `Rekomendasi:\n- ${recs.join('\n- ')}`;
 
   const headers = { 'Content-Type': 'application/json' };
-  if (WA_API_KEY) headers.api_key = WA_API_KEY;
+  if (WA_API_KEY) headers['X-API-Key'] = WA_API_KEY;
 
   try {
     const res = await fetch(WA_API_URL, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ args: { to, content: message } }),
+      body: JSON.stringify({ chatId: to, text: message }),
     });
     if (res.ok) {
       lastWaSent.set(kolam, now);

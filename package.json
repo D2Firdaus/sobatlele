@@ -1,0 +1,17 @@
+{
+  "name": "sobatlele-backend",
+  "version": "1.0.0",
+  "description": "MQTT subscriber dan API untuk dashboard pemantauan kolam lele SobatLele",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mqtt": "^5.10.4",
+    "mysql2": "^3.12.0"
+  }
+}

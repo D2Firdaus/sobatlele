@@ -42,9 +42,9 @@ client.on('error', (err) => {
   console.error('[MQTT] Error:', err.message);
 });
 
-// Konfigurasi WhatsApp Gateway (opsional, aktif jika WA_API_TOKEN & WA_TARGET diisi)
-const WA_API_URL = process.env.WA_API_URL || 'https://api.fonnte.com/send';
-const WA_API_TOKEN = process.env.WA_API_TOKEN || '';
+// Konfigurasi OpenWA (opsional, aktif jika WA_API_URL & WA_TARGET diisi)
+const WA_API_URL = process.env.WA_API_URL || '';
+const WA_API_KEY = process.env.WA_API_KEY || '';
 const WA_TARGET = process.env.WA_TARGET || '';
 const WA_COOLDOWN_MS = Number(process.env.WA_COOLDOWN_MINUTES || 15) * 60 * 1000;
 const lastWaSent = new Map();
@@ -64,7 +64,7 @@ function buildRecommendations(d) {
 }
 
 async function maybeSendWhatsApp(d) {
-  if (!WA_API_TOKEN || !WA_TARGET) return;
+  if (!WA_API_URL || !WA_TARGET) return;
   const recs = buildRecommendations(d);
   if (!recs.length) return;
 
@@ -72,29 +72,30 @@ async function maybeSendWhatsApp(d) {
   const now = Date.now();
   if (now - (lastWaSent.get(kolam) || 0) < WA_COOLDOWN_MS) return;
 
+  const to = WA_TARGET.includes('@') ? WA_TARGET : `${WA_TARGET}@c.us`;
   const message =
     `*[SobatLele - Peringatan ${kolam}]*\n` +
     `Status: ${d.status || 'WASPADA/BAHAYA'}\n` +
     `Suhu: ${d.suhu ?? '-'}°C | pH: ${d.ph ?? '-'} | Jernih: ${d.jernih ?? '-'}%\n\n` +
     `Rekomendasi:\n- ${recs.join('\n- ')}`;
 
+  const headers = { 'Content-Type': 'application/json' };
+  if (WA_API_KEY) headers.api_key = WA_API_KEY;
+
   try {
     const res = await fetch(WA_API_URL, {
       method: 'POST',
-      headers: {
-        Authorization: WA_API_TOKEN,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ target: WA_TARGET, message }),
+      headers,
+      body: JSON.stringify({ args: { to, content: message } }),
     });
     if (res.ok) {
       lastWaSent.set(kolam, now);
-      console.log(`[WA] Notifikasi terkirim untuk ${kolam}`);
+      console.log(`[OpenWA] Notifikasi terkirim untuk ${kolam}`);
     } else {
-      console.error(`[WA] Gagal kirim (${res.status})`);
+      console.error(`[OpenWA] Gagal kirim (${res.status})`);
     }
   } catch (err) {
-    console.error('[WA] Error:', err.message);
+    console.error('[OpenWA] Error:', err.message);
   }
 }
 

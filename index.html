@@ -186,6 +186,7 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
 var DEFAULTS = {
   url: location.protocol === 'https:' ? 'wss://broker.hivemq.com:8884/mqtt' : 'ws://broker.hivemq.com:8000/mqtt',
   topic: 'unsika/lele/kolam1',   // GANTI di sini bila TOPIK_DASAR di ESP32 diganti (mis. 'unsika/lele/kolam1-dede-7f3a')
+  apiUrl: 'http://localhost:3000', // GANTI dengan URL Render/Cloudflare saat online (mis. 'https://api.domainmu.com')
   levelNormal: null
 };
 var MAX_HIST = 500, MAX_CHART = 60;
@@ -383,6 +384,11 @@ $('btnClear').addEventListener('click', function(){
   hist = []; save('lele_hist', hist); drawCharts(); drawTable();
 });
 $('btnCsv').addEventListener('click', function(){
+  if (cfg.apiUrl) {
+    var kolam = (cfg.topic || '').split('/').pop() || 'kolam1';
+    window.open(cfg.apiUrl.replace(/\/+$/, '') + '/api/pembacaan/csv?kolam=' + encodeURIComponent(kolam), '_blank');
+    return;
+  }
   if (!hist.length){ alert('Belum ada data untuk diunduh.'); return; }
   var rows = ['waktu,suhu_c,ph,kejernihan_persen,jarak_cm,level_cm,rssi_dbm,galat_sensor'];
   hist.forEach(function(r){ rows.push([tgl(r.t), r.suhu, r.ph, r.jernih, r.jarak, r.level, r.rssi, '"'+(r.err||'')+'"'].map(function(x){ return x === null ? '' : x; }).join(',')); });
@@ -391,10 +397,38 @@ $('btnCsv').addEventListener('click', function(){
   a.download = 'riwayat_kolam_lele.csv'; document.body.appendChild(a); a.click(); a.remove();
 });
 
+function loadHistoryFromServer(){
+  if (!cfg.apiUrl) return;
+  var kolam = (cfg.topic || '').split('/').pop() || 'kolam1';
+  fetch(cfg.apiUrl.replace(/\/+$/, '') + '/api/pembacaan?kolam=' + encodeURIComponent(kolam) + '&limit=200')
+    .then(function(res){ if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(function(rows){
+      if (!Array.isArray(rows) || !rows.length) return;
+      hist = rows.slice().reverse().map(function(r){
+        return {
+          t: new Date(r.waktu).getTime(),
+          suhu: num(r.suhu),
+          ph: num(r.ph),
+          jernih: num(r.jernih),
+          jarak: null,
+          level: num(r.level_cm),
+          rssi: num(r.rssi),
+          err: ''
+        };
+      });
+      save('lele_hist', hist);
+      var h = hist[hist.length - 1];
+      last = h; lastRx = h.t;
+      drawCharts(); drawTable(); render();
+    })
+    .catch(function(err){ console.warn('Gagal memuat riwayat dari server:', err.message); });
+}
+
 /* ---------- Mulai ---------- */
 ['suhu','ph','jernih','level'].forEach(buildGauge);
 initCharts(); drawCharts(); drawTable();
 if (hist.length){ var h = hist[hist.length-1]; last = h; lastRx = h.t; }
+loadHistoryFromServer();
 connect(); render();
 setInterval(render, 1000);
 })();

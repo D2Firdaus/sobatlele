@@ -89,8 +89,8 @@ app.get('/api/pembacaan', async (req, res) => {
        FROM pembacaan
        WHERE kolam_id = ?
        ORDER BY waktu DESC
-       LIMIT ?`,
-      [kolam, String(limit)]
+       LIMIT ${limit}`,
+      [kolam]
     );
     res.json(rows);
   } catch (err) {
@@ -108,8 +108,8 @@ app.get('/api/pembacaan/csv', async (req, res) => {
        FROM pembacaan
        WHERE kolam_id = ?
        ORDER BY waktu DESC
-       LIMIT ?`,
-      [kolam, String(limit)]
+       LIMIT ${limit}`,
+      [kolam]
     );
 
     const header = 'id,kolam_id,waktu,seq,suhu,ph,jernih,level_cm,status,rssi';

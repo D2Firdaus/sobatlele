@@ -68,6 +68,14 @@ client.on('message', async (_topic, buf) => {
 const app = express();
 app.use(cors());
 
+app.get('/', (_req, res) => {
+  res.json({
+    service: 'SobatLele API',
+    status: 'ok',
+    endpoints: ['/health', '/api/pembacaan', '/api/pembacaan/csv'],
+  });
+});
+
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', uptime: Math.floor(process.uptime()) });
 });

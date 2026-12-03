@@ -74,9 +74,11 @@ async function maybeSendWhatsApp(d) {
 
   const to = WA_TARGET.includes('@') ? WA_TARGET : `${WA_TARGET}@c.us`;
   const message =
-    `*[SobatLele - Peringatan ${kolam}]*\n` +
+    `*[SobatLele - Peringatan ${kolam}]*\n\n` +
     `Status: ${d.status || 'WASPADA/BAHAYA'}\n` +
-    `Suhu: ${d.suhu ?? '-'}°C | pH: ${d.ph ?? '-'} | Jernih: ${d.jernih ?? '-'}%\n\n` +
+    `Suhu  : ${d.suhu ?? '-'}°C\n` +
+    `pH     : ${d.ph ?? '-'}\n` +
+    `Jernih : ${d.jernih ?? '-'}%\n\n` +
     `Rekomendasi:\n- ${recs.join('\n- ')}`;
 
   const headers = { 'Content-Type': 'application/json' };
